@@ -1191,7 +1191,7 @@ def list_evaluations(db: Session = Depends(get_db)) -> list[dict[str, Any]]:
 
 class EvaluationRunRequest(BaseModel):
     scenario_ids: list[str] | None = None
-    run_name: str = "aegisops-benchmark-v1"
+    run_name: str = "opspilot-benchmark-v1"
 
 
 @router.post("/evaluations/run", tags=["evaluations"])

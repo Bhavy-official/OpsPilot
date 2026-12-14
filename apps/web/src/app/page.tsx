@@ -68,7 +68,7 @@ export default function LandingPage() {
           <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-sky-400/40 bg-sky-500/15 text-sky-300">
             <ShieldCheck className="h-5 w-5" />
           </div>
-          <span className="text-lg font-bold tracking-tight text-white">AegisOps</span>
+          <span className="text-lg font-bold tracking-tight text-white">OpsPilot</span>
         </div>
         <div className="flex items-center gap-3">
           <Link
@@ -95,7 +95,7 @@ export default function LandingPage() {
           Investigate with evidence. Remediate with proof.
         </h1>
         <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-300">
-          AegisOps replaces opaque chatbots with a checkpointed LangGraph incident workflow.
+          OpsPilot replaces opaque chatbots with a checkpointed LangGraph incident workflow.
           Parallel collectors gather telemetry, a critic enforces evidence traceability, isolated
           sandboxes run differential baseline-vs-candidate verification, and operators approve
           exact hash-bound plans.
@@ -198,7 +198,7 @@ export default function LandingPage() {
       </section>
 
       <footer className="border-t border-slate-800/80 px-6 py-8 text-center text-xs text-slate-400">
-        AegisOps — Independent AI SRE & Controlled Remediation Platform (Simulated Demo Environment)
+        OpsPilot — Independent AI SRE & Controlled Remediation Platform (Simulated Demo Environment)
       </footer>
     </div>
   );

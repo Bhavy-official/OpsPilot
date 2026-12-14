@@ -34,7 +34,7 @@ def run_evaluation_suite(
     database_url: str | None = None,
     checkpointer: Any | None = None,
     graph: Any | None = None,
-    run_name: str = "aegisops-benchmark-v1",
+    run_name: str = "opspilot-benchmark-v1",
 ) -> EvaluationRun:
     """Replay scenarios end-to-end and compute real metrics (never fabricated)."""
     target_ids = scenario_ids or list(SCENARIOS.keys())

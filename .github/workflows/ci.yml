@@ -1,4 +1,4 @@
-name: AegisOps CI
+name: OpsPilot CI
 
 on:
   push:

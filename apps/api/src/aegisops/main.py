@@ -47,7 +47,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
-        title="AegisOps API",
+        title="OpsPilot API",
         version=__version__,
         description="Evidence-Driven AI SRE & Controlled Remediation Platform (Simulated Mode)",
         lifespan=lifespan,
@@ -89,7 +89,7 @@ def create_app() -> FastAPI:
     def health() -> HealthResponse:
         return HealthResponse(
             status="ok",
-            service="aegisops-api",
+            service="opspilot-api",
             version=__version__,
             environment=settings.app_env,
             demo_mode=settings.demo_mode,

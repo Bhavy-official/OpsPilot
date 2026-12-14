@@ -1,7 +1,7 @@
 .PHONY: help setup-api setup-web lint-api test-api typecheck-api test-web build-web verify-clean-git up down
 
 help:
-	@echo "AegisOps Makefile Targets:"
+	@echo "OpsPilot Makefile Targets:"
 	@echo "  setup-api        Install Python API dependencies"
 	@echo "  setup-web        Install Next.js web dependencies"
 	@echo "  lint-api         Run Ruff linter and formatter check"

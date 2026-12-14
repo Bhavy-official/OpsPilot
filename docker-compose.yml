@@ -1,7 +1,7 @@
 services:
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: aegisops-postgres
+    container_name: opspilot-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-aegisops}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aegisops}
@@ -18,7 +18,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: aegisops-redis
+    container_name: opspilot-redis
     ports:
       - "6379:6379"
     healthcheck:
@@ -31,7 +31,7 @@ services:
     build:
       context: ./apps/api
       dockerfile: Dockerfile
-    container_name: aegisops-api
+    container_name: opspilot-api
     env_file:
       - .env.example
     environment:
@@ -58,7 +58,7 @@ services:
     build:
       context: ./apps/web
       dockerfile: Dockerfile
-    container_name: aegisops-web
+    container_name: opspilot-web
     environment:
       NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
       NEXT_PUBLIC_DEMO_MODE: "true"

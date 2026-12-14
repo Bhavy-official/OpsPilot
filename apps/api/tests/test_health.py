@@ -16,7 +16,7 @@ def test_health_endpoint_reports_safe_demo_defaults() -> None:
     assert response.status_code == 200
     payload = response.json()
     assert payload["status"] == "ok"
-    assert payload["service"] == "aegisops-api"
+    assert payload["service"] == "opspilot-api"
     assert payload["demo_mode"] is True
     assert payload["production_execution_enabled"] is False
     assert "X-Correlation-ID" in response.headers

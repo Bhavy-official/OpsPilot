@@ -18,7 +18,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "AegisOps"
+    app_name: str = "OpsPilot"
     app_env: Literal["local", "test", "staging", "demo"] = "local"
     demo_mode: bool = True
     log_level: str = "INFO"

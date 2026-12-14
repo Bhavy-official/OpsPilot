@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <ShieldCheck className="h-4 w-4" />
             </div>
             <div>
-              <span className="text-base font-bold tracking-tight text-white">AegisOps</span>
+              <span className="text-base font-bold tracking-tight text-white">OpsPilot</span>
               <span className="ml-2 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-sky-300">
                 Demo SRE
               </span>

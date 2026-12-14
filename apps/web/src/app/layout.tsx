@@ -3,7 +3,7 @@ import { Providers } from "@/components/Providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "AegisOps — Evidence-Driven AI SRE & Controlled Remediation",
+  title: "OpsPilot — Evidence-Driven AI SRE & Controlled Remediation",
   description:
     "Investigate with evidence. Remediate with proof. Stateful LangGraph incident investigation, differential sandbox verification, and hash-bound human approvals.",
 };
