@@ -1,0 +1,86 @@
+name: AegisOps CI
+
+on:
+  push:
+    branches: [main, "feat/**", "fix/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  repo-hygiene:
+    name: Verify no blocked doc/binary files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python scripts/verify_no_docs_tracked.py
+
+  api-checks:
+    name: API Lint, Typecheck & Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: aegisops
+          POSTGRES_PASSWORD: aegisops
+          POSTGRES_DB: aegisops
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+      - name: Install API dependencies
+        run: python -m pip install --upgrade pip && pip install -e "apps/api[dev]"
+      - name: Ruff lint
+        run: cd apps/api && ruff check src tests
+      - name: Mypy typecheck
+        run: cd apps/api && mypy src
+      - name: Pytest suite
+        env:
+          DATABASE_URL: sqlite+pysqlite:///./test_ci.db
+          REDIS_URL: memory://
+          DEMO_MODE: "true"
+          PRODUCTION_EXECUTION_ENABLED: "false"
+        run: cd apps/api && pytest -v
+
+  web-checks:
+    name: Web Lint, Typecheck & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install Web dependencies
+        run: cd apps/web && npm ci
+      - name: Typecheck
+        run: cd apps/web && npm run typecheck
+      - name: Lint
+        run: cd apps/web && npm run lint
+      - name: Build
+        env:
+          NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+          NEXT_PUBLIC_DEMO_MODE: "true"
+        run: cd apps/web && npm run build
