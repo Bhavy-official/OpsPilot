@@ -1,0 +1,38 @@
+{
+  "product": "OpsPilot",
+  "api_version": "v1",
+  "severities": ["sev1", "sev2", "sev3", "sev4"],
+  "environments": ["demo", "staging", "production"],
+  "production_execution_allowed": false,
+  "allowlisted_actions": [
+    "inspect",
+    "verify",
+    "escalate",
+    "restart_simulated",
+    "rollback_simulated",
+    "apply_patch",
+    "canary_rollout_simulated"
+  ],
+  "incident_statuses": [
+    "ingested",
+    "triaged",
+    "investigating",
+    "rca_drafted",
+    "awaiting_diagnosis_approval",
+    "planning_remediation",
+    "awaiting_remediation_approval",
+    "executing",
+    "verifying_recovery",
+    "resolved_simulated",
+    "escalated",
+    "rejected",
+    "closed"
+  ],
+  "verification_verdicts": [
+    "verified",
+    "rejected_baseline_did_not_fail",
+    "rejected_candidate_failed",
+    "rejected_regression",
+    "flaky_or_error"
+  ]
+}

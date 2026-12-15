@@ -8,7 +8,7 @@ on:
 
 jobs:
   repo-hygiene:
-    name: Verify no blocked doc/binary files
+    name: Verify repo hygiene and secrets
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,6 +16,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: python scripts/verify_no_docs_tracked.py
+      - run: python scripts/scan_secrets.py
 
   api-checks:
     name: API Lint, Typecheck & Tests
@@ -79,6 +80,8 @@ jobs:
         run: cd apps/web && npm run typecheck
       - name: Lint
         run: cd apps/web && npm run lint
+      - name: Unit Tests
+        run: cd apps/web && npm test
       - name: Build
         env:
           NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
