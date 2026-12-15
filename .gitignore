@@ -1,8 +1,9 @@
-# Blocked documentation and binary document formats (never push to GitHub)
+# Blocked documentation and binary document formats (never push to GitHub except root README.md)
 *.pdf
 *.doc
 *.docx
 *.md
+!README.md
 *.markdown
 *.mdx
 

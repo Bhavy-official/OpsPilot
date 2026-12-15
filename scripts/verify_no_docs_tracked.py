@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 BLOCKED_EXTENSIONS = {".pdf", ".doc", ".docx", ".md", ".markdown", ".mdx"}
+ALLOWED_FILES = {"README.md"}
 
 
 def main() -> int:
@@ -20,7 +21,8 @@ def main() -> int:
     violations = [
         file_path
         for file_path in tracked_files
-        if Path(file_path).suffix.lower() in BLOCKED_EXTENSIONS
+        if file_path not in ALLOWED_FILES
+        and Path(file_path).suffix.lower() in BLOCKED_EXTENSIONS
     ]
     if violations:
         print("ERROR: Blocked documentation/binary files are tracked in Git:", file=sys.stderr)
