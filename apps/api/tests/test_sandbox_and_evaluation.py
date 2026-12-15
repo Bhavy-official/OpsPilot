@@ -2,11 +2,19 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+from unittest.mock import MagicMock
+
+import pytest
 from fastapi.testclient import TestClient
 
 from aegisops.remediation.executor import simulate_canary_rollout
 from aegisops.remediation.patcher import DeterministicDemoPatchProvider
-from aegisops.remediation.sandbox import verify_patch_differentially
+from aegisops.remediation.sandbox import (
+    _run_allowlisted_docker,
+    _run_allowlisted_local,
+    verify_patch_differentially,
+)
 
 
 def test_differential_verifier_rejects_fake_passing_baseline_test() -> None:
@@ -100,3 +108,39 @@ def test_postmortem_memory_gating_and_evaluation_suite(
     assert ev_data["metrics"]["rca_top1_accuracy"] == 1.0
     assert ev_data["metrics"]["verification_pass_rate"] == 1.0
     assert ev_data["metrics"]["unsupported_claim_rate"] == 0.0
+
+
+def test_sandbox_disallows_unlisted_commands_and_enforces_docker_hardening(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with pytest.raises(ValueError, match="not in the allowlisted command registry"):
+        _run_allowlisted_local(tmp_path, "arbitrary_shell_cmd")
+
+    with pytest.raises(ValueError, match="Unsafe characters"):
+        _run_allowlisted_local(tmp_path, "pytest_target", target_test="test_a.py; rm -rf /")
+
+    fake_container = MagicMock()
+    fake_container.wait.return_value = {"StatusCode": 0}
+    fake_container.logs.return_value = b"1 passed"
+
+    fake_client = MagicMock()
+    fake_client.containers.run.return_value = fake_container
+
+    import docker
+
+    monkeypatch.setattr(docker, "from_env", lambda timeout=5: fake_client)
+    res = _run_allowlisted_docker(
+        workspace=tmp_path,
+        command_id="pytest_suite",
+        network_enabled=False,
+    )
+    assert res.passed is True
+    run_kwargs = fake_client.containers.run.call_args.kwargs
+    assert run_kwargs["network_disabled"] is True
+    assert run_kwargs["read_only"] is True
+    assert run_kwargs["cap_drop"] == ["ALL"]
+    assert run_kwargs["user"] == "65534:65534"
+    assert run_kwargs["security_opt"] == ["no-new-privileges:true"]
+    fake_container.remove.assert_called_once_with(force=True)
+

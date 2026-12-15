@@ -752,11 +752,29 @@ def _node_write_postmortem(state: IncidentGraphState, config: RunnableConfig) ->
     return {"postmortem_id": pm_id}
 
 
-def build_checkpointer(checkpoint_path: str | None = None) -> SqliteSaver:
-    """Create a persistent SqliteSaver (survives process restarts)."""
+def build_checkpointer(checkpoint_path: str | None = None) -> Any:
+    """Create a persistent PostgresSaver (when configured) or SqliteSaver."""
+    settings = get_settings()
+    if checkpoint_path is None and settings.checkpoint_database_url.startswith("postgresql"):
+        try:
+            from langgraph.checkpoint.postgres import PostgresSaver
+            from psycopg import Connection
+            from psycopg.rows import dict_row
+
+            pg_conn = Connection.connect(
+                settings.checkpoint_database_url,
+                autocommit=True,
+                row_factory=dict_row,
+            )
+            saver = PostgresSaver(pg_conn)
+            saver.setup()
+            return saver
+        except Exception:
+            # Fall back cleanly to persistent SQLite checkpoints if Postgres is unreachable
+            pass
     path = checkpoint_path or "./aegisops_checkpoints.db"
-    conn = sqlite3.connect(path, check_same_thread=False)
-    return SqliteSaver(conn)
+    sqlite_conn = sqlite3.connect(path, check_same_thread=False)
+    return SqliteSaver(sqlite_conn)
 
 
 def compile_incident_graph(checkpointer: Any | None = None) -> Any:
@@ -839,7 +857,7 @@ def compile_incident_graph(checkpointer: Any | None = None) -> Any:
 
 
 @lru_cache(maxsize=1)
-def get_default_checkpointer() -> SqliteSaver:
+def get_default_checkpointer() -> Any:
     return build_checkpointer()
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
 import subprocess
@@ -112,6 +113,104 @@ def _run_allowlisted_local(
         )
 
 
+def _run_allowlisted_docker(
+    workspace: Path,
+    command_id: str,
+    target_test: str | None = None,
+    timeout_seconds: int = 20,
+    memory_limit: str = "256m",
+    cpu_limit: float = 0.5,
+    network_enabled: bool = False,
+) -> CommandRunResult:
+    """Execute allowlisted verification command inside a hardened non-root Docker container."""
+    if command_id not in ALLOWLISTED_COMMAND_TEMPLATES:
+        raise ValueError(f"Command '{command_id}' is not in the allowlisted command registry.")
+
+    cmd = ["python", *ALLOWLISTED_COMMAND_TEMPLATES[command_id]]
+    if command_id == "pytest_target" and target_test:
+        allowed_chars = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.:/-")
+        if not set(target_test).issubset(allowed_chars):
+            raise ValueError("Unsafe characters in target_test identifier.")
+        cmd.append(target_test)
+
+    import docker
+
+    client = docker.from_env(timeout=5)
+    container = None
+    started = time.perf_counter()
+    try:
+        container = client.containers.run(
+            image="python:3.13-slim",
+            command=cmd,
+            working_dir="/workspace",
+            environment={
+                "PYTHONPATH": "/workspace",
+                "PYTHONDONTWRITEBYTECODE": "1",
+                "HOME": "/tmp",
+            },
+            volumes={str(workspace.resolve()): {"bind": "/workspace", "mode": "ro"}},
+            tmpfs={"/tmp": "rw,noexec,nosuid,size=64m"},
+            network_disabled=not network_enabled,
+            read_only=True,
+            cap_drop=["ALL"],
+            security_opt=["no-new-privileges:true"],
+            user="65534:65534",
+            mem_limit=memory_limit,
+            nano_cpus=int(cpu_limit * 1_000_000_000),
+            pids_limit=64,
+            detach=True,
+        )
+        wait_res = container.wait(timeout=timeout_seconds)
+        exit_code = int(wait_res.get("StatusCode", 1))
+        logs_raw = container.logs(stdout=True, stderr=True).decode("utf-8", errors="replace").strip()
+        duration_ms = int((time.perf_counter() - started) * 1000)
+        return CommandRunResult(
+            exit_code=exit_code,
+            passed=exit_code == 0,
+            output_digest=sha256_digest(logs_raw),
+            excerpt=logs_raw[:800],
+            duration_ms=duration_ms,
+        )
+    except Exception as exc:
+        duration_ms = int((time.perf_counter() - started) * 1000)
+        return CommandRunResult(
+            exit_code=124,
+            passed=False,
+            output_digest=sha256_digest(str(exc)),
+            excerpt=f"Docker sandbox execution failed or timed out: {exc}"[:800],
+            duration_ms=duration_ms,
+        )
+    finally:
+        if container is not None:
+            with contextlib.suppress(Exception):
+                container.remove(force=True)
+
+
+def _run_allowlisted_command(
+    workspace: Path,
+    command_id: str,
+    sandbox_mode: str,
+    target_test: str | None = None,
+) -> CommandRunResult:
+    settings = get_settings()
+    if sandbox_mode == "docker_isolated":
+        return _run_allowlisted_docker(
+            workspace=workspace,
+            command_id=command_id,
+            target_test=target_test,
+            timeout_seconds=settings.sandbox_timeout_seconds,
+            memory_limit=settings.sandbox_memory_limit,
+            cpu_limit=settings.sandbox_cpu_limit,
+            network_enabled=settings.sandbox_network_enabled,
+        )
+    return _run_allowlisted_local(
+        workspace=workspace,
+        command_id=command_id,
+        target_test=target_test,
+        timeout_seconds=settings.sandbox_timeout_seconds,
+    )
+
+
 def _docker_daemon_available() -> bool:
     try:
         import docker
@@ -140,7 +239,7 @@ def verify_patch_differentially(
     settings = get_settings()
     sandbox_id = f"sbx-{uuid.uuid4().hex[:10]}"
     sandbox_mode = "local_allowlist"
-    if settings.sandbox_mode == "docker" and _docker_daemon_available():
+    if settings.sandbox_mode in ("docker", "auto") and _docker_daemon_available():
         sandbox_mode = "docker_isolated"
 
     source_repo = locate_repo_fixture(fixture_name)
@@ -156,11 +255,11 @@ def verify_patch_differentially(
         target_test = force_baseline_pass_test or proposal.target_regression_test
 
         # Step 1: Verify baseline reproduces the failure
-        baseline_res = _run_allowlisted_local(
+        baseline_res = _run_allowlisted_command(
             baseline_dir,
             "pytest_target",
+            sandbox_mode=sandbox_mode,
             target_test=target_test,
-            timeout_seconds=settings.sandbox_timeout_seconds,
         )
         if baseline_res.passed:
             total_ms = int((time.perf_counter() - started) * 1000)
@@ -191,11 +290,11 @@ def verify_patch_differentially(
             dest.write_text(content, encoding="utf-8")
 
         # Step 3: Target regression test on candidate
-        candidate_res = _run_allowlisted_local(
+        candidate_res = _run_allowlisted_command(
             candidate_dir,
             "pytest_target",
+            sandbox_mode=sandbox_mode,
             target_test=target_test,
-            timeout_seconds=settings.sandbox_timeout_seconds,
         )
         if not candidate_res.passed:
             total_ms = int((time.perf_counter() - started) * 1000)
@@ -221,15 +320,15 @@ def verify_patch_differentially(
             )
 
         # Step 4: Full regression suite + static compile check on candidate
-        suite_res = _run_allowlisted_local(
+        suite_res = _run_allowlisted_command(
             candidate_dir,
             "pytest_suite",
-            timeout_seconds=settings.sandbox_timeout_seconds,
+            sandbox_mode=sandbox_mode,
         )
-        static_res = _run_allowlisted_local(
+        static_res = _run_allowlisted_command(
             candidate_dir,
             "py_compile",
-            timeout_seconds=settings.sandbox_timeout_seconds,
+            sandbox_mode=sandbox_mode,
         )
         total_ms = int((time.perf_counter() - started) * 1000)
 
