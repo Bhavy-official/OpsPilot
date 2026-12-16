@@ -1,5 +1,6 @@
 # Blocked documentation and binary document formats (never push to GitHub except root README.md)
 *.pdf
+*.txt
 *.doc
 *.docx
 *.md
@@ -71,5 +72,6 @@ test-results/
 tmp/
 .tmp/
 sandbox_tmp/
+.vscode/
 .DS_Store
 Thumbs.db

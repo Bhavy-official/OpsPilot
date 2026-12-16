@@ -5,7 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "OpsPilot — Evidence-Driven AI SRE & Controlled Remediation",
   description:
-    "Investigate with evidence. Remediate with proof. Stateful LangGraph incident investigation, differential sandbox verification, and hash-bound human approvals.",
+    "Investigate with evidence. Remediate with proof. Stateful LangGraph incident investigation, counterfactual sandbox verification, and hash-bound human approval gates.",
 };
 
 export default function RootLayout({
@@ -15,7 +15,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen antialiased">
+      <body className="min-h-screen antialiased selection:bg-indigo-500/30 selection:text-white">
         <Providers>{children}</Providers>
       </body>
     </html>

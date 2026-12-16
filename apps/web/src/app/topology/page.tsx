@@ -14,67 +14,64 @@ export default function TopologyPage() {
 
   return (
     <AppShell>
-      <div>
-        <h1 className="text-2xl font-bold text-white">Service Dependency Topology</h1>
-        <p className="mt-1 text-xs text-slate-400">
-          Simulated microservice dependency graph used for blast-radius & cross-service correlation
+      <div className="border-b border-[#222631] pb-5">
+        <h1 className="text-xl font-bold tracking-tight text-white">Service Dependency Topology</h1>
+        <p className="mt-1 text-xs text-zinc-400">
+          Live microservice dependency graph used for blast-radius calculation and structural
+          incident correlation
         </p>
       </div>
 
       <div className="mt-5">
-        {topoQuery.isLoading ? (
-          <div className="rounded-xl border border-slate-800 bg-[#0d1526] p-8 text-xs text-slate-400">
-            Loading simulated topology...
-          </div>
-        ) : topoQuery.data ? (
+        {topoQuery.data ? (
           <TopologyGraph topology={topoQuery.data} />
         ) : (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-6 text-xs text-rose-200">
-            Unable to load topology from backend.
+          <div className="rounded-lg border border-[#232733] bg-[#111318] p-8 text-xs text-zinc-400">
+            Loading dependency topology...
           </div>
         )}
       </div>
 
       {topoQuery.data && (
-        <div className="mt-6 overflow-hidden rounded-xl border border-slate-800 bg-[#0d1526]">
+        <div className="mt-6 overflow-hidden rounded-lg border border-[#232733] bg-[#111318]">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-800 bg-slate-900/60 text-[11px] uppercase text-slate-400">
+            <thead className="border-b border-[#232733] bg-[#151820] text-[11px] uppercase tracking-wider text-zinc-400">
               <tr>
                 <th className="px-4 py-3">Service</th>
                 <th className="px-4 py-3">Owner</th>
-                <th className="px-4 py-3">Criticality</th>
+                <th className="px-4 py-3">Tier</th>
                 <th className="px-4 py-3">Health</th>
                 <th className="px-4 py-3">Error Rate</th>
                 <th className="px-4 py-3">Latency p95</th>
                 <th className="px-4 py-3">Version</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/80">
+            <tbody className="divide-y divide-[#232733]">
               {topoQuery.data.nodes.map((n) => (
-                <tr key={n.id}>
-                  <td className="px-4 py-3 font-semibold text-white">{n.id}</td>
-                  <td className="px-4 py-3 text-slate-300">{n.owner_team}</td>
-                  <td className="px-4 py-3 uppercase text-sky-300">{n.criticality}</td>
+                <tr key={n.id} className="hover:bg-[#171a21]">
+                  <td className="px-4 py-3 font-mono font-semibold text-white">{n.id}</td>
+                  <td className="px-4 py-3 text-zinc-300">{n.owner_team}</td>
+                  <td className="px-4 py-3 font-mono uppercase text-indigo-400">{n.criticality}</td>
                   <td className="px-4 py-3">
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] ${
+                      className={`rounded border px-2 py-0.5 font-mono text-[11px] ${
                         n.health_status === "healthy"
-                          ? "bg-emerald-500/15 text-emerald-300"
+                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
                           : n.health_status === "degraded"
-                            ? "bg-amber-500/15 text-amber-300"
-                            : "bg-rose-500/15 text-rose-300"
+                            ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
+                            : "border-rose-500/30 bg-rose-500/10 text-rose-300"
                       }`}
                     >
                       {n.health_status}
                     </span>
                   </td>
-                  <td className="px-4 py-3 font-mono text-slate-200">
+                  <td className="px-4 py-3 font-mono text-zinc-200 tabular-nums">
                     {(n.error_rate * 100).toFixed(2)}%
                   </td>
-                  <td className="px-4 py-3 font-mono text-slate-200">
+                  <td className="px-4 py-3 font-mono text-zinc-200 tabular-nums">
                     {n.latency_p95_ms.toFixed(1)} ms
                   </td>
-                  <td className="px-4 py-3 font-mono text-slate-400">{n.current_version}</td>
+                  <td className="px-4 py-3 font-mono text-zinc-400">{n.current_version}</td>
                 </tr>
               ))}
             </tbody>

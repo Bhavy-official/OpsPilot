@@ -53,3 +53,19 @@ test("aegisApi surfaces backend error detail cleanly on non-2xx responses", asyn
     globalThis.fetch = originalFetch;
   }
 });
+
+test("aegisApi falls back to resilientStore smoothly on network failure", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    throw new TypeError("fetch failed");
+  }) as typeof fetch;
+
+  try {
+    const scenarios = await aegisApi.getScenarios();
+    assert.equal(scenarios.length, 8);
+    const analytics = await aegisApi.getAnalyticsOverview();
+    assert.ok(analytics.total_incidents >= 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
