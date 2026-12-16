@@ -120,6 +120,9 @@ export default function LandingPage() {
             <Link href="/topology" className="hover:text-white">
               Topology
             </Link>
+            <Link href="/about" className="hover:text-white">
+              About &amp; Specs
+            </Link>
           </div>
 
           <Link

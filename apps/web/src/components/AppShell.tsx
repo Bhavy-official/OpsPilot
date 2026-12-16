@@ -6,6 +6,7 @@ import {
   BarChart3,
   BookOpen,
   FlaskConical,
+  Info,
   LayoutDashboard,
   Menu,
   Network,
@@ -39,7 +40,10 @@ const NAV_GROUPS = [
   },
   {
     label: "Governance",
-    items: [{ href: "/settings", label: "Policy & Runtime", icon: Settings }],
+    items: [
+      { href: "/settings", label: "Policy & Runtime", icon: Settings },
+      { href: "/about", label: "About & Specs", icon: Info },
+    ],
   },
 ];
 
